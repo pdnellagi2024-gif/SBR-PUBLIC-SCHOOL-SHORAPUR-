@@ -1,0 +1,6 @@
+{
+  "name": "SBR Public School — Shorapur",
+  "description": "School Management Application for SBR Public School (Sharnbasva Residential Public School, Shorapur, Karnataka, India) with Student, Teacher, and Administrator portals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Authorized SBR Public School cloud database administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "SchoolSnapshotChunk": {
+      "title": "SchoolSnapshotChunk",
+      "description": "Permanent chunked cloud snapshot document for an SBR Public School database table.",
+      "type": "object",
+      "properties": {
+        "tableName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "totalChunks": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "recordCount": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "description": "Bounded chunk of up to 80 database records stored as native maps."
+        },
+        "checksum": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "tableName",
+        "chunkIndex",
+        "totalChunks",
+        "revision",
+        "recordCount",
+        "records",
+        "checksum",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeeAccount": {
+      "title": "FeeAccount",
+      "description": "Permanent annual fee account summary per student and academic year.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "integer" },
+        "studentCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "className": { "type": "string", "maxLength": 60 },
+        "academicYear": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "totalAnnualFee": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "pendingBalance": { "type": "number" },
+        "feeStatus": {
+          "type": "string",
+          "enum": ["Paid", "Partial", "Pending", "Unassigned"]
+        },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentId",
+        "studentCode",
+        "studentName",
+        "academicYear",
+        "totalAnnualFee",
+        "totalPaid",
+        "pendingBalance",
+        "feeStatus",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeePayment": {
+      "title": "FeePayment",
+      "description": "Immutable individual fee payment transaction linked to a student.",
+      "type": "object",
+      "properties": {
+        "paymentId": { "type": "integer" },
+        "transactionUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiptNo": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "studentId": { "type": "integer" },
+        "studentCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "classId": { "type": "integer" },
+        "className": { "type": "string", "maxLength": 60 },
+        "academicYear": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "feeCategory": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "paymentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["Cash", "UPI", "Bank Transfer", "Cheque", "Online", "Card"]
+        },
+        "referenceNo": { "type": "string", "maxLength": 100 },
+        "remarks": { "type": "string", "maxLength": 400 },
+        "collectedBy": { "type": "string", "maxLength": 120 },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "paymentId",
+        "transactionUid",
+        "receiptNo",
+        "studentId",
+        "studentCode",
+        "studentName",
+        "classId",
+        "academicYear",
+        "feeCategory",
+        "amount",
+        "paymentDate",
+        "paymentMode",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "PublicSchoolMeta": {
+      "title": "PublicSchoolMeta",
+      "description": "Strictly non-PII public school branding and sync metadata.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "motto": { "type": "string", "maxLength": 240 },
+        "revision": { "type": "integer" },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "revision", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "DigitalSignature": {
+      "title": "DigitalSignature",
+      "description": "Authorized school signatory digital signature reference linking Firebase Storage PNG and official role slot.",
+      "type": "object",
+      "properties": {
+        "ownerRole": {
+          "type": "string",
+          "enum": ["teacher", "admin"]
+        },
+        "ownerId": { "type": "integer" },
+        "ownerCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "signatureSlot": {
+          "type": "string",
+          "enum": ["teacher", "coordinator", "headmaster"]
+        },
+        "designation": { "type": "string", "maxLength": 120 },
+        "storagePath": { "type": "string", "maxLength": 240 },
+        "storageUrl": { "type": "string", "maxLength": 800 },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerRole",
+        "ownerId",
+        "ownerCode",
+        "ownerName",
+        "signatureSlot",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Authorized SBR Public School cloud database administrators."
+    },
+    "/schoolSnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/SchoolSnapshotChunk" },
+      "description": "Permanent cloud backup & sync chunks for all SBR Public School database tables (Admin-only PII isolation)."
+    },
+    "/feeAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/FeeAccount" },
+      "description": "Student annual fee accounts with auto-calculated paid and pending balance (Admin-only)."
+    },
+    "/feePayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/FeePayment" },
+      "description": "Immutable append-only student fee payment transactions (Admin-only)."
+    },
+    "/publicSchoolMeta/{docId}": {
+      "schema": { "$ref": "#/entities/PublicSchoolMeta" },
+      "description": "Non-PII public school branding summary."
+    },
+    "/digitalSignatures/{signatureId}": {
+      "schema": { "$ref": "#/entities/DigitalSignature" },
+      "description": "Authorized digital signature storage references for Class Teachers, Coordinator, and Headmaster (Admin-only)."
+    }
+  }
+}

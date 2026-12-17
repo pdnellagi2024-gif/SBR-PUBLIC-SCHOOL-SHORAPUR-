@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="sbr_exports_cache" path="sbr_exports/" />
+    <external-files-path name="sbr_downloads" path="Downloads/" />
+</paths>

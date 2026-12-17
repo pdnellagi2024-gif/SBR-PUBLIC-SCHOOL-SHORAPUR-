@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#1E3A8A</color>
+    <color name="sbr_navy">#1E3A8A</color>
+    <color name="sbr_amber">#D97706</color>
+    <color name="sbr_surface">#F8FAFC</color>
+</resources>

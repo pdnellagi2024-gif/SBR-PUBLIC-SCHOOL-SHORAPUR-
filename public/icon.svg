@@ -1,0 +1,8 @@
+<svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" rx="96" fill="#1E3A8A"/>
+  <path d="M256 64L420 120V256C420 356 350 426 256 452C162 426 92 356 92 256V120L256 64Z" fill="#1E40AF" stroke="#F59E0B" stroke-width="14"/>
+  <path d="M186 220C186 181 217 150 256 150C295 150 326 181 326 220" fill="#F59E0B"/>
+  <path d="M148 240C182 228 224 232 256 254C288 232 330 228 364 240V344C330 332 288 336 256 358C224 336 182 332 148 344V240Z" fill="#FFFFFF"/>
+  <path d="M256 254V358" stroke="#1E3A8A" stroke-width="10"/>
+  <text x="256" y="410" text-anchor="middle" fill="#FDE68A" font-size="44" font-weight="800" font-family="sans-serif" letter-spacing="6">SBR</text>
+</svg>

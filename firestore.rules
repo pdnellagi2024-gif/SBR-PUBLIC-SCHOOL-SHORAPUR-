@@ -1,0 +1,308 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'pdnellagi2024@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (Anti-Update-Gap Helpers)
+    // =========================================================================
+    function isValidAdminAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolSnapshotChunk(data) {
+      return data.keys().hasAll([
+          'tableName', 'chunkIndex', 'totalChunks', 'revision',
+          'recordCount', 'records', 'checksum', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tableName', 'chunkIndex', 'totalChunks', 'revision',
+          'recordCount', 'records', 'checksum', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.tableName is string && data.tableName.size() >= 1 && data.tableName.size() <= 64 &&
+        data.tableName.matches('^[a-z0-9_]+$') &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 500 &&
+        data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 500 &&
+        data.revision is int && data.revision >= 0 &&
+        data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 80 &&
+        data.records is list && data.records.size() <= 80 &&
+        (data.records.size() == 0 || data.records[0] is map) &&
+        data.checksum is string && data.checksum.size() >= 1 && data.checksum.size() <= 128 &&
+        isValidId(data.ownerUid) && data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeeAccount(data) {
+      return data.keys().hasAll([
+          'studentId', 'studentCode', 'studentName', 'academicYear',
+          'totalAnnualFee', 'totalPaid', 'pendingBalance', 'feeStatus',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentId', 'studentCode', 'studentName', 'className', 'academicYear',
+          'totalAnnualFee', 'totalPaid', 'pendingBalance', 'feeStatus',
+          'dueDate', 'notes', 'updatedBy', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.studentId is int && data.studentId > 0 &&
+        data.studentCode is string && data.studentCode.size() >= 1 && data.studentCode.size() <= 64 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 140 &&
+        (!('className' in data) || (data.className is string && data.className.size() <= 60)) &&
+        data.academicYear is string && data.academicYear.size() >= 4 && data.academicYear.size() <= 20 &&
+        data.totalAnnualFee is number && data.totalAnnualFee >= 0 && data.totalAnnualFee <= 10000000 &&
+        data.totalPaid is number && data.totalPaid >= 0 && data.totalPaid <= 10000000 &&
+        data.pendingBalance is number && data.pendingBalance >= 0 && data.pendingBalance <= 10000000 &&
+        data.feeStatus in ['Paid', 'Partial', 'Pending', 'Unassigned'] &&
+        (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 20)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+        (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 120)) &&
+        isValidId(data.ownerUid) && data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeePayment(data) {
+      return data.keys().hasAll([
+          'paymentId', 'transactionUid', 'receiptNo', 'studentId', 'studentCode',
+          'studentName', 'classId', 'academicYear', 'feeCategory', 'amount',
+          'paymentDate', 'paymentMode', 'ownerUid', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'paymentId', 'transactionUid', 'receiptNo', 'studentId', 'studentCode',
+          'studentName', 'classId', 'className', 'academicYear', 'feeCategory',
+          'amount', 'paymentDate', 'paymentMode', 'referenceNo', 'remarks',
+          'collectedBy', 'ownerUid', 'createdAt'
+        ]) &&
+        data.paymentId is int && data.paymentId > 0 &&
+        isValidId(data.transactionUid) && data.transactionUid.size() >= 4 && data.transactionUid.size() <= 64 &&
+        data.receiptNo is string && data.receiptNo.size() >= 4 && data.receiptNo.size() <= 64 &&
+        data.studentId is int && data.studentId > 0 &&
+        data.studentCode is string && data.studentCode.size() >= 1 && data.studentCode.size() <= 64 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 140 &&
+        data.classId is int && data.classId > 0 &&
+        (!('className' in data) || (data.className is string && data.className.size() <= 60)) &&
+        data.academicYear is string && data.academicYear.size() >= 4 && data.academicYear.size() <= 20 &&
+        data.feeCategory is string && data.feeCategory.size() >= 1 && data.feeCategory.size() <= 80 &&
+        data.amount is number && data.amount > 0 && data.amount <= 10000000 &&
+        data.paymentDate is string && data.paymentDate.size() >= 8 && data.paymentDate.size() <= 20 &&
+        data.paymentMode in ['Cash', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Card'] &&
+        (!('referenceNo' in data) || (data.referenceNo is string && data.referenceNo.size() <= 100)) &&
+        (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 400)) &&
+        (!('collectedBy' in data) || (data.collectedBy is string && data.collectedBy.size() <= 120)) &&
+        isValidId(data.ownerUid) && data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicSchoolMeta(data) {
+      return data.keys().hasAll(['schoolName', 'revision', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['schoolName', 'motto', 'revision', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160 &&
+        (!('motto' in data) || (data.motto is string && data.motto.size() <= 240)) &&
+        data.revision is int && data.revision >= 0 &&
+        isValidId(data.ownerUid) && data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDigitalSignature(data) {
+      return data.keys().hasAll([
+          'ownerRole', 'ownerId', 'ownerCode', 'ownerName',
+          'signatureSlot', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerRole', 'ownerId', 'ownerCode', 'ownerName', 'signatureSlot',
+          'designation', 'storagePath', 'storageUrl', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerRole in ['teacher', 'admin'] &&
+        data.ownerId is int && data.ownerId > 0 &&
+        data.ownerCode is string && data.ownerCode.size() >= 1 && data.ownerCode.size() <= 64 &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 140 &&
+        data.signatureSlot in ['teacher', 'coordinator', 'headmaster'] &&
+        (!('designation' in data) || (data.designation is string && data.designation.size() <= 120)) &&
+        (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 240)) &&
+        (!('storageUrl' in data) || (data.storageUrl is string && data.storageUrl.size() <= 800)) &&
+        isValidId(data.ownerUid) && data.ownerUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION RULES (Evaluation Order: Auth -> Static Validation -> Role)
+    // =========================================================================
+
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (
+        request.auth.uid == adminUid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminAccount(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(adminUid) && isAdmin();
+    }
+
+    match /schoolSnapshots/{snapshotId} {
+      allow get: if isVerifiedUser() && isValidId(snapshotId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(snapshotId) &&
+        isValidSchoolSnapshotChunk(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(snapshotId) &&
+        isValidSchoolSnapshotChunk(incoming()) &&
+        incoming().tableName == existing().tableName &&
+        incoming().chunkIndex == existing().chunkIndex &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalChunks', 'revision', 'recordCount', 'records', 'checksum', 'ownerUid', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(snapshotId) && isAdmin();
+    }
+
+    match /feeAccounts/{accountId} {
+      allow get: if isVerifiedUser() && isValidId(accountId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(accountId) &&
+        isValidFeeAccount(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(accountId) &&
+        isValidFeeAccount(incoming()) &&
+        incoming().studentId == existing().studentId &&
+        incoming().academicYear == existing().academicYear &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentCode', 'studentName', 'className', 'totalAnnualFee',
+          'totalPaid', 'pendingBalance', 'feeStatus', 'dueDate',
+          'notes', 'updatedBy', 'ownerUid', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(accountId) && isAdmin();
+    }
+
+    match /feePayments/{paymentId} {
+      allow get: if isVerifiedUser() && isValidId(paymentId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(paymentId) &&
+        isValidFeePayment(incoming()) &&
+        incoming().transactionUid == paymentId &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      // Immutable financial ledger: historical payments cannot be overwritten
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(paymentId) && isAdmin();
+    }
+
+    match /publicSchoolMeta/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidPublicSchoolMeta(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidPublicSchoolMeta(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'motto', 'revision', 'ownerUid', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(docId) && isAdmin();
+    }
+
+    match /digitalSignatures/{signatureId} {
+      allow get: if isVerifiedUser() && isValidId(signatureId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(signatureId) &&
+        isValidDigitalSignature(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(signatureId) &&
+        isValidDigitalSignature(incoming()) &&
+        incoming().ownerRole == existing().ownerRole &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().signatureSlot == existing().signatureSlot &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'ownerCode', 'ownerName', 'designation', 'storagePath', 'storageUrl', 'ownerUid', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(signatureId) && isAdmin();
+    }
+  }
+}

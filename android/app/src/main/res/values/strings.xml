@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SBR Public School</string>
+    <string name="school_full_name">SHARNBASVA RESIDENTIAL PUBLIC SCHOOL, SHORAPUR</string>
+    <string name="school_motto">Quality Education, Strong Values, Bright Futures</string>
+    <string name="school_location">Hasnapur, Tq. Shorapur, Dist. Yadgir, Karnataka</string>
+    <string name="notification_channel_name">School Announcements &amp; Alerts</string>
+    <string name="notification_channel_desc">Official notices, exam alerts, holidays, and school updates from SBR Public School, Shorapur</string>
+</resources>
